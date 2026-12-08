@@ -1,0 +1,50 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "resellnom_cyber_monitor_v2.pyw"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build EXE
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onefile --name "ResellNom-Cyber-Monitor-V2" resellnom_cyber_monitor_v2.pyw
+
+      - name: Verify EXE exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/ResellNom-Cyber-Monitor-V2.exe")) {
+            throw "EXE build output was not found."
+          }
+          Get-Item "dist/ResellNom-Cyber-Monitor-V2.exe" | Format-List Name,Length,FullName
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResellNom-Cyber-Monitor-V2-Windows-x64
+          path: dist/ResellNom-Cyber-Monitor-V2.exe
+          if-no-files-found: error
+          retention-days: 30
